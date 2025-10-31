@@ -1,0 +1,31 @@
+const express = require("express");
+const app = express();
+
+app.use(express.json());
+
+const logger = (req, res, next) => {
+  console.log(`${req.method} ${req.url} at ${new Date().toISOString()}`);
+  next();
+};
+
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
+  if (!token) return res.status(401).json({ message: "Missing token" });
+  if (token !== "mysecrettoken") return res.status(403).json({ message: "Invalid token" });
+  next();
+};
+
+app.use(logger);
+
+app.get("/public", (req, res) => {
+  res.send("Public route accessible to everyone");
+});
+
+app.get("/private", authenticateToken, (req, res) => {
+  res.send("Private route accessed with valid token");
+});
+
+app.listen(3000, () => {
+  console.log("Server running on http://localhost:3000");
+});
